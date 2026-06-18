@@ -1,0 +1,110 @@
+controls:
+  - id: CTRL-001
+    name: CMEK Encryption Required
+    description: Cloud resources storing sensitive data must use Customer-Managed Encryption Keys (CMEK).
+    severity: HIGH
+    platforms: [gcp, azure]
+    resource_types: [storage_bucket, bigquery_dataset, sql_instance, storage_account]
+    check_field: encryption.kms_key_name
+    check_type: exists
+    remediation: "Assign a CMEK key via your platform KMS (Cloud KMS / Azure Key Vault) and link it to this resource before go-live."
+    nfr_reference: NFR-DATA-04
+
+  - id: CTRL-002
+    name: Audit Logging Enabled
+    description: Audit/data access logging must be enabled on all cloud resources for SOX ITGC and GLBA compliance.
+    severity: HIGH
+    platforms: [gcp, azure]
+    resource_types: [storage_bucket, bigquery_dataset, sql_instance, storage_account, vm_instance]
+    check_field: logging.enabled
+    check_type: is_true
+    remediation: "Enable audit logging in the resource's diagnostic/access log settings and confirm export to your SIEM (Splunk)."
+    nfr_reference: NFR-LOG-01
+
+  - id: CTRL-003
+    name: Public Access Blocked
+    description: Resources must not be publicly accessible. Public endpoints require explicit GRC sign-off.
+    severity: CRITICAL
+    platforms: [gcp, azure]
+    resource_types: [storage_bucket, storage_account, sql_instance]
+    check_field: access_control.public_access
+    check_type: is_false
+    remediation: "Set public access to false and restrict to authorized VPC/subnet ranges. Submit GRC exception if public access is business-required."
+    nfr_reference: NFR-NET-02
+
+  - id: CTRL-004
+    name: IAM Primitive Roles Prohibited
+    description: Primitive IAM roles (Owner, Editor, Viewer at project level) must not be assigned. Use least-privilege custom or predefined roles.
+    severity: HIGH
+    platforms: [gcp]
+    resource_types: [iam_binding, service_account]
+    check_field: iam.primitive_roles_present
+    check_type: is_false
+    remediation: "Replace primitive roles with least-privilege predefined or custom roles scoped to the resource, not the project."
+    nfr_reference: NFR-IAM-03
+
+  - id: CTRL-005
+    name: MFA Enforced on Privileged Accounts
+    description: Privileged and service accounts must have MFA/conditional access policies enforced.
+    severity: HIGH
+    platforms: [azure]
+    resource_types: [user_account, service_principal]
+    check_field: identity.mfa_enabled
+    check_type: is_true
+    remediation: "Apply a Conditional Access policy requiring MFA for this account. Validate enforcement in Entra ID sign-in logs."
+    nfr_reference: NFR-IAM-01
+
+  - id: CTRL-006
+    name: Network Segmentation Tag Present
+    description: All compute resources must have a network segmentation tag to enforce firewall/NSG policy assignment.
+    severity: MEDIUM
+    platforms: [gcp, azure]
+    resource_types: [vm_instance, compute_instance]
+    check_field: network.segmentation_tag
+    check_type: exists
+    remediation: "Apply the required network segmentation label/tag and validate firewall rule targeting before deployment."
+    nfr_reference: NFR-NET-01
+
+  - id: CTRL-007
+    name: Data Classification Label Required
+    description: Resources handling sensitive or regulated data must carry a data classification label (CONFIDENTIAL, RESTRICTED, or PUBLIC).
+    severity: MEDIUM
+    platforms: [gcp, azure]
+    resource_types: [storage_bucket, bigquery_dataset, storage_account]
+    check_field: labels.data_classification
+    check_type: exists
+    remediation: "Apply a data classification label matching your data governance taxonomy before the resource is used in production."
+    nfr_reference: NFR-DATA-01
+
+  - id: CTRL-008
+    name: Resource Owner Tag Required
+    description: All resources must have an owner tag for accountability, change management, and UAR/SAR scoping.
+    severity: LOW
+    platforms: [gcp, azure]
+    resource_types: [storage_bucket, bigquery_dataset, sql_instance, vm_instance, storage_account]
+    check_field: labels.owner
+    check_type: exists
+    remediation: "Add an 'owner' label with the team or individual responsible for this resource."
+    nfr_reference: NFR-GOV-01
+
+  - id: CTRL-009
+    name: Deletion Protection Enabled
+    description: Production databases and storage resources must have deletion protection enabled to prevent accidental data loss.
+    severity: HIGH
+    platforms: [gcp, azure]
+    resource_types: [sql_instance, bigquery_dataset]
+    check_field: protection.deletion_protection
+    check_type: is_true
+    remediation: "Enable deletion protection on this resource. For BigQuery datasets, set defaultTableExpirationMs appropriately."
+    nfr_reference: NFR-DATA-06
+
+  - id: CTRL-010
+    name: VPC Service Controls Perimeter Configured
+    description: GCP resources handling regulated data must be within a VPC Service Controls perimeter to prevent data exfiltration.
+    severity: CRITICAL
+    platforms: [gcp]
+    resource_types: [bigquery_dataset, storage_bucket, sql_instance]
+    check_field: network.vpc_sc_perimeter
+    check_type: exists
+    remediation: "Add this resource to the appropriate VPC Service Controls perimeter. Coordinate with platform engineering for perimeter updates."
+    nfr_reference: NFR-NET-03
